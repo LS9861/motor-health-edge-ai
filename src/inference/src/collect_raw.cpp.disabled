@@ -2,7 +2,9 @@
 // Raw 50 Hz data collection for JGA25-370 + ESP32-C3.
 // NO inference. NO averaging. Prints every sample for preprocess.py.
 // Pins: I2C SDA=0 SCL=1, L298N IN1=4 IN2=5, Encoder A=10 B=3
-// CPR = 330 (11 PPR x 30 gear, A-phase rising edges)
+// CPR = 3102 (11 PPR x 282 gearbox, A-phase rising edges)
+// NOTE: 330 (11 x 30) was wrong -- the 30 was the rated rpm, not the
+// gear ratio, so everything was logged 9.4x too fast.
 // Baud: 921600
 //
 // KEY DIFFERENCES from previous version:
@@ -26,7 +28,7 @@
 
 constexpr uint32_t SAMPLE_PERIOD_MS = 20; // 50 Hz
 constexpr int WINDOW_SIZE = 50;
-constexpr float ENCODER_CPR = 330.0f;
+constexpr float ENCODER_CPR = 11.0f * 282.0f;  // = 3102 counts / output rev
 constexpr float WINDOW_MS = (float)(WINDOW_SIZE * SAMPLE_PERIOD_MS);
 
 Adafruit_INA228 ina228;

@@ -40,9 +40,15 @@ Raw CSVs are **not** committed (see `.gitignore`). To regenerate:
 
 Confirmed at collection time:
 - 9 files, 1000 rows each, at 50 Hz = 20 s per capture
-- Healthy/imbalanced: rpm ≈ 274, current ≈ 127 mA
-- Friction: rpm ≈ 245, current ≈ 320 mA
+- Healthy/imbalanced: rpm ≈ 29.5, current ≈ 127 mA
+- Friction: rpm ≈ 27.0, current ≈ 320 mA
 - Imbalanced: az_std ≈ 0.37 (4.4× healthy) — the imbalance vibration signature
 - Healthy: az_std ≈ 0.086
 
 Run `python scripts/check_jga25_data.py` to verify these numbers if re-collecting.
+
+> ⚠️ **Units.** Speeds above are *output-shaft* rpm (12 V ≈ 27, 13 V ≈ 30, 14 V ≈ 32).
+> Captures made before Phase 15a were logged with a wrong encoder constant — 330
+> instead of 3,102 counts per output revolution — and read 9.4x high.
+> `scripts/fix_rpm_units.py` corrected them in place; see
+> [`phase15_rpm_units_fix.md`](phase15_rpm_units_fix.md).

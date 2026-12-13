@@ -23,7 +23,7 @@ This project collects vibration, current, and speed signals from a **JGA25-370 g
 | L298N | Motor driver |
 | E-Stop button + mode switch | Safety: latching E-stop, I²t current protection, manual/software mode |
 
-> ℹ️ **Supply voltage.** Early bench bring-up used ~6 V only to sanity-check sensors. All **real data was captured, trained, and tested at 12–14 V**, with the firmware normalizing RPM across that range. Reproduce the fault datasets at 12–14 V.
+> ℹ️ **Supply voltage.** Early bench bring-up used ~6 V only to sanity-check sensors. All **real data was captured, trained, and tested at 12–14 V**. The model consumes the raw measured shaft speed (≈27 rpm at 12 V, ≈32 rpm at 14 V) — no voltage correction is applied on either side. See [`docs/phase15_rpm_units_fix.md`](docs/phase15_rpm_units_fix.md).
 
 <img width="10931" height="9147" alt="circuitdiagram-motorhealthedgeai" src="https://github.com/user-attachments/assets/b2d9af9d-9461-4a59-8785-8c72f5ff9357" />
 
@@ -123,6 +123,7 @@ motor-health-edge-ai/
 | Phase 12b — MQTT telemetry + dashboard | ✅ Done | Mosquitto + Node-RED, E-Stop/I²t interlocks — [`docs/phase12_mqtt_dashboard.md`](docs/phase12_mqtt_dashboard.md) |
 | Phase 13 — State machine + STANDBY | ✅ Done | Debounce, STANDBY/WAITING, E-stop, I²t |
 | Phase 14 — Extended fault-cycle testing | ✅ Done | 3 cycles × 3 states |
+| Phase 15a — Speed-units fix | ✅ Done | 330 → 3,102 CPR; 9.4× over-report — [`docs/phase15_rpm_units_fix.md`](docs/phase15_rpm_units_fix.md) |
 | Phase 15 — Public write-up | ⬜ Open | LinkedIn post + portfolio update |
 
 ## Hardware Bring-up & Data Collection
@@ -164,11 +165,27 @@ Held-out test splits don't catch distribution shift. The 6-channel model's test 
 
 **Practical rule:** for every model you ship, validate at least one physical parameter outside the training envelope (voltage ±5%, ambient temperature ±10°C, motor speed ±20%). If the model is sensitive to that parameter, that parameter is a leak — remove it or retrain to be robust to it. Moving from the TT motor to the JGA25-370 (a new motor **and** a new sensor mount) is the canonical proof of this rule.
 
+### 5. A wrong sensor constant hides inside a perfectly good model
+
+The deployed firmware divided encoder pulses by `330` counts per revolution — 11 pulses per *motor* revolution times **30**, which was the motor's *rated output speed* (30 rpm), not its *gear ratio*. The gearbox is ~1:282, so one output-shaft revolution is 3,102 counts, and every speed the system reported was **9.4x too high**: ~300 rpm on the dashboard for a motor turning at ~32.
+
+No training metric could reveal it. The same wrong constant produced the dataset *and* the inference input, so the RPM channel was internally consistent — and because the data are standardised, rescaling a channel by a constant is mathematically invisible (max 0.004σ, below one INT8 step). The PyTorch checkpoint and the quantised model are unchanged by the fix; only the RPM normaliser and the firmware constant moved.
+
+The error existed only where a number becomes a **physical claim**: the dashboard, the serial log, the docs and a demo video. That is the lesson — a classifier can be right while the measurement it reports is wrong, so units need their own test. See [`docs/phase15_rpm_units_fix.md`](docs/phase15_rpm_units_fix.md).
+
 ## Reproducing this project
 
-To reproduce the 5-channel JGA25 model from scratch:
+To reproduce the 5-channel JGA25 model from scratch. On a fresh machine, run
+`python scripts/check_env.py` first — see
+[`docs/environment_setup.md`](docs/environment_setup.md) for the Python 3.12 / WSL
+setup and the two traps (venv activation, `MHE_RAW_DIR`). Once the check is green,
+`bash scripts/run_pipeline.sh` runs all five steps on Linux/WSL, and
+`scripts\run_pipeline.ps1` does the same on Windows.
 
 ```bash
+# 0. (one-time) captures made with the old 330-CPR firmware: fix the units
+python scripts/fix_rpm_units.py
+
 # 1. Preprocess JGA25 raw CSVs (5 channels, 50-sample windows)
 #    data lives in data/raw/jga25/  → point MHE_RAW_DIR at it
 MHE_RAW_DIR=data/raw/jga25 python src/training/preprocess.py
@@ -216,6 +233,9 @@ cd src/inference && pio run -t upload
 - [`docs/phase12_mqtt_dashboard.md`](docs/phase12_mqtt_dashboard.md) — MQTT telemetry + Node-RED dashboard
 - [`docs/wiring.md`](docs/wiring.md) — current JGA25-370 wiring
 - [`docs/visualization.md`](docs/visualization.md) — live inference monitor
+- [`docs/phase15_rpm_units_fix.md`](docs/phase15_rpm_units_fix.md) — the 9.4× speed-units bug: root cause, evidence, and the fix
+- [`docs/environment_setup.md`](docs/environment_setup.md) — running the repo on a new machine (Python 3.12, WSL venv, `scripts/check_env.py`)
+- [`docs/User_Manual.pdf`](docs/User_Manual.pdf) — step-by-step manual: which environment, how to run each job, file map, troubleshooting, cheat sheet
 
 ### Guides
 

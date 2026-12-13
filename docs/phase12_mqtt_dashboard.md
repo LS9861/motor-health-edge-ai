@@ -58,7 +58,7 @@ run on the same host). Do **not** point it at `localhost` from the ESP32.
 
 ```json
 {"ts":123456,"class":"HEALTHY","s_healthy":4.21,"s_imbalanced":-1.02,
- "s_friction":-3.10,"rpm":292,"current":127.4,"voltage":12.6}
+ "s_friction":-3.10,"rpm":29.2,"current":127.4,"voltage":12.6}
 ```
 
 - `class` ∈ `HEALTHY | IMBALANCED | FRICTION | WAITING | STANDBY`
@@ -84,7 +84,7 @@ The dashboard has these pieces:
 |---|---|---|---|
 | **Class indicator** | `ui_text` (or `ui_template`) | subscribe `motor/health/state` | Show `msg.payload.class`, colour it: HEALTHY=green, IMBALANCED=orange, FRICTION=red, WAITING/STANDBY=grey |
 | **Current gauge** | `ui_gauge` | `motor/health/state` → `current` | Range 0–1500 mA; red zone > 1000 mA |
-| **RPM gauge** | `ui_gauge` | `motor/health/state` → `rpm` | Range 0–400; expect ~250–300 under load |
+| **RPM gauge** | `ui_gauge` | `motor/health/state` → `rpm` | Range 0–40; expect ~27–32 under load |
 | **Voltage gauge** | `ui_gauge` | `motor/health/state` → `voltage` | Range 10–15 V |
 | **Mode LED** | `ui_text` | subscribe `motor/health/mode` | `SOFTWARE`=blue, `MANUAL_LOCKED`=purple |
 | **E-Stop LED** | `ui_text` | subscribe `motor/health/estop` | `ESTOP_CLEAR`=green, `ESTOP_ACTIVE`=red |

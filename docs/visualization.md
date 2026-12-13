@@ -29,8 +29,8 @@ The firmware (`src/inference/src/main.cpp`) does on-device inference once per
   These are echoed to the terminal but not plotted.
 
 **Baud rate is 115200** — this is set by `Serial.begin(115200)` in the
-firmware. This differs from `log_data.py`'s hardcoded `921600`, which is
-stale against the current firmware build.
+firmware. This differs from `collect_raw.cpp`'s 921600 (the collection firmware), so a
+log recorded with one firmware will not parse with the other.
 
 ## How to run
 
@@ -64,7 +64,7 @@ prints something like:
 |---|---|---|---|
 | 1 | Vibration magnitude sqrt(ax^2+ay^2+az^2) | # RAW debug line | Overall vibration energy. Should stay roughly constant under steady load. |
 | 2 | Motor current (mA) | # RAW debug line | Motor load. Friction raises current; imbalance causes small periodic variation. |
-| 3 | Motor RPM | # RAW debug line | Confirms the motor is spinning during capture. Should track ~300 RPM under normal drive. |
+| 3 | Motor RPM | # RAW debug line | Confirms the motor is spinning during capture. Should track ~30 RPM under normal drive (output shaft — see [`phase15_rpm_units_fix.md`](phase15_rpm_units_fix.md)). |
 | 4 | Model output (3 logits) + predicted class | data line | What the model is actually deciding. The higher the gap between s_healthy and s_friction, the more confident the prediction. |
 
 The top suptitle updates to `predicted: <CLASS>` in the class color (HEALTHY =
@@ -89,17 +89,17 @@ provenance column:
     timestamp_ms, class, s_healthy, s_imbalanced, s_friction, rpm, label
 
 Where `label` is the CLI argument (the physical condition you exercised).
-This CSV is **not** the same format as `log_data.py`'s output — `log_data.py`
-was written for a previous firmware that sent 7-field raw samples. See
+This CSV is **not** the format written by the retired `log_data.py` — see
 "Known issues" below.
 
 ## Known issues
 
-1. **`log_data.py` does not work with the current firmware.** The firmware
-   now sends `timestamp_ms,class,s_h,s_i,s_f,rpm` (6 fields) plus # RAW ...
-   debug lines, at 115200 baud. `log_data.py` expects 7 comma-separated
-   fields at 921600 baud. Against the current binary it produces 0 rows.
-   `plot_live.py` is the supported path for live capture.
+1. **`log_data.py` has been retired** (moved to `archive/scripts_legacy/`). It
+   was written for a previous firmware that sent 7 fields at 921600 baud, and
+   produces 0 rows against the current binary
+   (`timestamp_ms,class,s_h,s_i,s_f,rpm` at 115200 baud). `plot_live.py` is
+   the supported path for live capture; `collect_csv.py` handles raw capture
+   with the collection firmware.
 2. **STATE CHANGE can flap during steady-state captures.** The firmware's
    debouncer requires 3 consecutive same-class windows; borderline logits can
    flip HEALTHY -> FRICTION -> HEALTHY for a few seconds. This is a real

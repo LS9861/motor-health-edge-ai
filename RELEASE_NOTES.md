@@ -29,6 +29,11 @@ encoder (12–14 V).
 - **Shortcut-learning diagnosis.** An earlier 6-channel model leaked supply
   voltage and collapsed on hardware; dropping voltage (6ch → 5ch) raised accuracy
   and robustness — see `docs/phase6_deployment.md`.
+- **Speed-units fix (Phase 15a).** The encoder constant was derived from the
+  motor's rated 30 rpm instead of its ~1:282 gear ratio, so every reported speed
+  was **9.4x too high** (~300 rpm instead of ~30). Corrected to 3,102 counts per
+  output revolution; the model weights are unchanged because the RPM normaliser
+  absorbs the unit change — see `docs/phase15_rpm_units_fix.md`.
 - **Safety interlocks.** Latching E-Stop, I²t overcurrent protection, and
   manual/software mode — plus MQTT telemetry and a Node-RED dashboard
   (`docs/phase12_mqtt_dashboard.md`, `mqtt/flows.json`).

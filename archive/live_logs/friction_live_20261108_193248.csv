@@ -1,0 +1,10 @@
+timestamp_ms,class,s_healthy,s_imbalanced,s_friction,rpm,voltage,label
+65731,STANDBY,0.00,0.00,0.00,0,13.24,friction
+66732,STANDBY,0.00,0.00,0.00,0,13.24,friction
+67732,STANDBY,0.00,0.00,0.00,0,13.24,friction
+68733,STANDBY,0.00,0.00,0.00,0,13.24,friction
+69733,STANDBY,0.00,0.00,0.00,0,13.24,friction
+70734,STANDBY,0.00,0.00,0.00,0,13.24,friction
+71734,STANDBY,0.00,0.00,0.00,0,13.24,friction
+72735,STANDBY,0.00,0.00,0.00,0,13.24,friction
+73735,STANDBY,0.00,0.00,0.00,0,13.24,friction

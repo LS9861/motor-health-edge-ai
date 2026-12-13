@@ -10,19 +10,19 @@
 #define NORM_PARAMS_H
 
 static const float NORM_MEAN[5] = {
-    -1.109278f,  // ax
-    0.004202f,  // ay
-    10.518171f,  // az
+    -1.108476f,  // ax
+    0.004219f,  // ay
+    10.510767f,  // az
     195.544495f,  // current_mA
-    270.588104f,  // rpm
+    28.792034f,  // rpm
 };
 
 static const float NORM_STD[5] = {
-    0.349741f,  // ax
-    0.308783f,  // ay
-    0.910247f,  // az
+    0.349322f,  // ax
+    0.308669f,  // ay
+    0.904570f,  // az
     99.463188f,  // current_mA
-    23.990839f,  // rpm
+    2.552318f,  // rpm
 };
 
 #endif  // NORM_PARAMS_H

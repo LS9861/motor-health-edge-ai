@@ -207,3 +207,7 @@ secrets.h
 
 %% ignore disable or backup file
 *.Disabled, *.bak
+# --- archive binaries (kept locally, not in git) ---
+archive/diagrams/
+
+archive/figures_live/

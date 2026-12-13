@@ -4,9 +4,11 @@ Phase 2 (v3): Preprocessing for the 5-channel model
 (ax, ay, az, current, rpm).
 
 Creates X_train.npy of shape (N, 50, 5).
-RPM is included as the 5th channel — voltage compensation happens in firmware
-(main.cpp scales RPM based on measured supply voltage, so the model sees
-a consistent RPM regardless of 12V/13V/14V supply).
+RPM is the 5th channel and is the **output-shaft** speed in rpm, computed in
+firmware as pulses * 60000 / (ENCODER_CPR * dt) with ENCODER_CPR = 11 PPR x
+282 gearbox = 3102 counts per output revolution. No voltage compensation is
+applied on either side: the model sees the raw measured speed (about 27 rpm
+at 12 V, 30 at 13 V, 32 at 14 V).
 
 Train/test split: fixed per-class test file (13V capture), everything else
 trains. Excludes *_live_*.csv captures from plot_live.py.

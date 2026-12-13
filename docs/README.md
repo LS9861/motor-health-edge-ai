@@ -2,6 +2,7 @@
 
 ## Current build — JGA25-370 (built-in magnetic encoder)
 
+- [`User_Manual.pdf`](User_Manual.pdf) — **start here**: step-by-step manual (environments, commands, file map, troubleshooting, cheat sheet).
 - [`phase10_jga25.md`](phase10_jga25.md) — JGA25-370 rebuild: motor/encoder specs,
   mount, and the 12–14 V data-collection protocol.
 - [`phase11_retrain.md`](phase11_retrain.md) — TT→JGA25 transfer failure (30.77%),
@@ -12,6 +13,8 @@
   Node-RED dashboard, and E-Stop / I²t safety interlocks.
 - [`wiring.md`](wiring.md) — current wiring (MPU6050 + INA228 + JGA25 encoder + L298N).
 - [`visualization.md`](visualization.md) — live inference monitor (`plot_live.py`).
+- [`phase15_rpm_units_fix.md`](phase15_rpm_units_fix.md) — the 9.4× speed-units bug: why 330 counts/rev was wrong, why the model did not change, and how it was fixed.
+- [`environment_setup.md`](environment_setup.md) — Python 3.12 / WSL setup, the `check_env.py` doctor, and what a new machine needs.
 
 ## Archived — TT motor era (kept for the engineering lessons)
 

@@ -1,0 +1,13 @@
+timestamp_ms,class,s_healthy,s_imbalanced,s_friction,rpm,label
+8751,HEALTHY,1.01,-0.88,0.25,312,friction
+9761,HEALTHY,2.02,-0.38,-2.90,318,friction
+10771,HEALTHY,-0.95,-0.13,1.20,315,friction
+11781,HEALTHY,4.98,-3.22,-1.45,315,friction
+12791,HEALTHY,0.50,-0.19,-0.50,315,friction
+13801,HEALTHY,2.65,-2.08,-0.50,315,friction
+14811,HEALTHY,0.00,0.57,-2.02,315,friction
+15821,HEALTHY,0.69,-0.06,-1.39,315,friction
+16831,HEALTHY,-0.25,0.69,-1.45,315,friction
+17841,HEALTHY,1.01,-0.44,-1.14,315,friction
+18851,HEALTHY,-0.25,0.82,-1.58,312,friction
+19861,HEALTHY,4.54,-2.65,-1.70,315,friction

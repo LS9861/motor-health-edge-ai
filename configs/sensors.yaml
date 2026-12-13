@@ -7,17 +7,16 @@ sampling:
   rpm_window_ms: 1000
 
 features:
-  # 5 real sensor channels
+  # 4 sensor channels; rpm is appended as a 5th (see rpm_as_channel)
   time_series:
     - ax
     - ay
     - az
     - current_mA
     # - voltage_v
-  
-  # NEW — v3 uses a 6th channel built from mean_rpm.
-  # Set this to true so preprocess.py appends the mean_rpm column
-  # (repeated 100 times) as a 6th channel to every window.
+
+  # Append the per-window mean RPM as a 5th channel (held constant
+  # across the window).
   rpm_as_channel: true
 
 channels:
@@ -38,7 +37,13 @@ channels:
     source: ina228
   - name: rpm
     unit: rpm
-    source: ir
+    source: encoder
+
+encoder:
+  # JGA25-370 built-in magnetic encoder, channel A rising edges only.
+  ppr: 11            # pulses per MOTOR revolution
+  gear_ratio: 282    # ~1:282 gearbox (12 V / 27 rpm variant)
+  cpr: 3102          # = ppr * gear_ratio -> counts per OUTPUT revolution
 
 labels:
   - healthy

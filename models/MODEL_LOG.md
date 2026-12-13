@@ -116,3 +116,25 @@ checkpoint to `models/checkpoints/`.
 - **Caveat**: test window is same-session as training; true generalization is
   the Phase 14 target (see [`docs/phase11_retrain.md`](../docs/phase11_retrain.md)).
 - **Decision**: PROMOTED — this is the shipped model.
+
+---
+
+## Speed-unit correction applied to the deployed build (Phase 15a)
+
+- **Bug**: the firmware's `ENCODER_CPR` was `330` (11 PPR × 30). That 30 was the
+  motor's *rated output speed*, not its gear ratio; the real reduction is ~1:282,
+  so CPR is **3,102** and every reported speed was **9.4x too high** (~300 rpm
+  instead of ~30).
+- **Data**: `scripts/fix_rpm_units.py` rescaled the `rpm` column of all 9 JGA25
+  captures by 330/3102 (a pure scale factor — no recapture needed). Originals kept
+  in `data/raw/jga25_rpm330_backup/`.
+- **Weights**: **unchanged**. Per-channel standardisation cancels a constant
+  scale, so the normalised RPM channel — and therefore the trained weights and the
+  INT8 graph — are the same. Only the RPM normaliser moved:
+  `NORM_MEAN[4]` 270.588 → 28.792 and `NORM_STD[4]` 23.991 → 2.552.
+- **Verification**: shipped checkpoint on corrected units → 100% (117/117); INT8
+  → 100%, identical confusion matrix; normalised rpm differs by ≤0.004σ (<1 INT8
+  code). Re-training from the corrected CSVs also reaches 100% (117/117).
+- **Firmware**: `ENCODER_CPR = 11 × 282 = 3102`; the phantom supply-voltage scaling
+  of RPM at inference was removed so the model sees the same quantity it trained on.
+- Full write-up: [`docs/phase15_rpm_units_fix.md`](../docs/phase15_rpm_units_fix.md).

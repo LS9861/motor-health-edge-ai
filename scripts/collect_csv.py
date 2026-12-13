@@ -8,7 +8,7 @@ Usage:
     <n>      capture number (1, 2, 3, ...) — used only in the filename
 
 Flow:
-    1. Flip motor ON, wait ~5 s for RPM to stabilize (RPM ≈ 266).
+    1. Flip motor ON, wait ~5 s for RPM to stabilize (RPM ≈ 27-32).
     2. Run this command. It waits for # COLLECTING, then prompts you.
     3. Press Enter when ready. Script captures 20 s of data.
     4. Script prints "Saved: ..." and exits.
@@ -127,7 +127,7 @@ def main() -> None:
                 continue
 
     print()
-    print("👉 Motor should be running at steady speed (RPM ≈ 266).")
+    print("👉 Motor should be running at steady speed (RPM ≈ 27-32).")
     print("   If not: flip motor ON, wait 5 s, then press Enter.")
     print("   If you made a mistake: Ctrl-C to abort (no file written).")
     input("\n   Press Enter to START 20-second capture... ")

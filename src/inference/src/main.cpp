@@ -1,6 +1,7 @@
 // src/inference/src/main.cpp
 //
 // Phase 6 — 5-channel model (no voltage). Vibration + current + RPM only.
+// Phase 15a — speed units corrected: ENCODER_CPR 330 -> 3102 (see below).
 // Model: v3_int8.tflite (5-channel INT8, int8 I/O).
 //
 // Debounce strategy:
@@ -40,7 +41,20 @@
 constexpr uint32_t SAMPLE_PERIOD_MS = 20;
 constexpr int WINDOW_SIZE = 50;
 constexpr int N_CHANNELS = 5;
-constexpr int HOLES_PER_REV = 330;
+
+// ---------- Speed (JGA25-370 built-in magnetic encoder) ----------
+// The encoder sits on the MOTOR shaft (before the gearbox) and emits
+// 11 pulses per motor revolution on channel A. Only rising edges are
+// counted, so there is no x4 quadrature decode.
+// The gearbox on this unit is ~1:282 (12 V / 27 rpm variant), so one
+// OUTPUT-shaft revolution = 11 x 282 = 3102 encoder counts.
+// HISTORY: v1 used 330 ("11 PPR x 30"). That 30 was the motor's RATED
+// OUTPUT SPEED, not its gear ratio, so every speed was reported 9.4x
+// too high (~300 rpm instead of ~32). See docs/phase15_rpm_units_fix.md.
+constexpr int ENCODER_PPR = 11;
+constexpr int GEAR_RATIO = 282;
+constexpr int ENCODER_CPR = ENCODER_PPR * GEAR_RATIO;  // 3102 counts/rev
+constexpr float RPM_STANDBY_OFF = 3.0f;  // < ~10 % of a 27-32 rpm motor
 constexpr float WINDOW_MS = (float)(WINDOW_SIZE * SAMPLE_PERIOD_MS);
 
 // ---------- TFLM ----------
@@ -180,7 +194,7 @@ void publishIfDue(const char *cls, float s_h, float s_i, float s_f,
     char json[256];
     snprintf(json, sizeof(json),
         "{\"ts\":%lu,\"class\":\"%s\",\"s_healthy\":%.2f,\"s_imbalanced\":%.2f,"
-        "\"s_friction\":%.2f,\"rpm\":%.0f,\"current\":%.1f,\"voltage\":%.2f}",
+        "\"s_friction\":%.2f,\"rpm\":%.1f,\"current\":%.1f,\"voltage\":%.2f}",
         now, cls, s_h, s_i, s_f, rpm, current, voltage);
     mqttClient.publish(MQTT_TOPIC, json);
 }
@@ -325,7 +339,7 @@ void loop()
     if (window_idx < WINDOW_SIZE)
         return;
 
-    // ---------- 3. COMPUTE RPM WITH VOLTAGE COMPENSATION ----------
+    // ---------- 3. COMPUTE OUTPUT-SHAFT RPM ----------
     static uint32_t last_rpm_read_ms = 0;
     uint32_t rpm_elapsed_ms = now - last_rpm_read_ms;
     last_rpm_read_ms = now;
@@ -335,19 +349,17 @@ void loop()
     pulse_count = 0;
     interrupts();
 
-    float raw_rpm = 0.0f;
+    float rpm = 0.0f;
     if (rpm_elapsed_ms >= 500 && rpm_elapsed_ms <= 3000) {
-        raw_rpm = pulses * (60000.0f / (float)rpm_elapsed_ms) / HOLES_PER_REV;
+        rpm = pulses * (60000.0f / (float)rpm_elapsed_ms) / (float)ENCODER_CPR;
     }
 
     float voltage = ina228.getBusVoltage_V();
-    float rpm_scale = 290.0f / 250.0f; // 12V default
-    if (voltage > 13.0f) {
-        rpm_scale = 1.0f;
-    } else if (voltage > 12.5f) {
-        rpm_scale = 1.08f;
-    }
-    float rpm = raw_rpm * rpm_scale;
+
+    // NOTE: earlier revisions scaled rpm by supply voltage here (x1.16 at
+    // 12 V). The training CSVs were captured WITHOUT that scaling, so the
+    // model learned raw output-shaft rpm; feeding a compensated value was a
+    // train/serve mismatch. The scaling is removed so both sides agree.
 
     for (int t = 0; t < WINDOW_SIZE; t++)
         window[t][4] = rpm;
@@ -364,7 +376,7 @@ void loop()
     Serial.print(" voltage=");
     Serial.print(voltage, 2);
     Serial.print(" rpm=");
-    Serial.println(rpm, 0);
+    Serial.println(rpm, 1);
 
     // ---------- 5. MOTOR CONTROL & STATE MACHINE ----------
     static int standby_count = 0;
@@ -463,13 +475,13 @@ void loop()
     }
 
     // ---------- 6. STANDBY / WAITING gate ----------
-    const bool motor_off = (rpm < 10.0f) && (window[0][3] < 50.0f);
+    const bool motor_off = (rpm < RPM_STANDBY_OFF) && (window[0][3] < 50.0f);
 
     if (motor_off) {
         standby_count++;
         on_count = 0;
         if (standby_count >= 2) {
-            Serial.printf("%lu,STANDBY,0,0,0,%.0f\n", now, rpm);
+            Serial.printf("%lu,STANDBY,0,0,0,%.1f\n", now, rpm);
             publishIfDue("STANDBY", 0, 0, 0, rpm, 0, 0, now);
             window_idx = 0;
             return;
@@ -478,7 +490,7 @@ void loop()
         standby_count = 0;
         on_count++;
         if (on_count <= 30) {
-            Serial.printf("%lu,WAITING,0,0,0,%.0f\n", now, rpm);
+            Serial.printf("%lu,WAITING,0,0,0,%.1f\n", now, rpm);
             publishIfDue("WAITING", 0, 0, 0, rpm, window[0][3], voltage, now);
             window_idx = 0;
             return;
@@ -548,10 +560,10 @@ void loop()
     }
 
     if (confirmed_class == -1) {
-        Serial.printf("%lu,WAITING,%.2f,%.2f,%.2f,%.0f\n",
+        Serial.printf("%lu,WAITING,%.2f,%.2f,%.2f,%.1f\n",
                       now, logits[0], logits[1], logits[2], rpm);
     } else {
-        Serial.printf("%lu,%s,%.2f,%.2f,%.2f,%.0f\n",
+        Serial.printf("%lu,%s,%.2f,%.2f,%.2f,%.1f\n",
                       now, labels[confirmed_class],
                       logits[0], logits[1], logits[2], rpm);
     }

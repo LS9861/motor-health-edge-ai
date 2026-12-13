@@ -275,8 +275,9 @@ story.append(code_block([
 story.append(P(
     "The RPM is also duplicated into every timestep of the window as a 5th "
     "channel, so the model sees the motor\u2019s speed alongside its vibration "
-    "and current. In firmware the RPM is scaled by measured supply voltage "
-    "first, so the model sees a consistent RPM at 12 V, 13 V or 14 V."))
+    "and current. It is the raw measured output-shaft speed (\u224827 rpm at "
+    "12 V, \u224832 rpm at 14 V): no voltage correction is applied on either "
+    "side, so training and inference see the same quantity."))
 story.append(P("Where the labels come from", H2))
 story.append(bullets([
     "<b>healthy</b> \u2014 stock motor, nothing added.",
@@ -328,6 +329,13 @@ story.append(bullets([
     "<b>Voltage</b> \u2014 <i>excluded</i>. It is a board condition, not a "
     "motor-health cause, and it leaked.",
 ]))
+story.append(callout(
+    "Units are a feature too",
+    "The encoder constant was once derived from the motor\u2019s rated 30 rpm "
+    "instead of its ~1:282 gear ratio, so every reported speed was 9.4x too "
+    "high. Accuracy stayed at 100%: the same constant produced the training "
+    "data and the inference input, and normalisation hides a constant scale. "
+    "Only the dashboard was wrong. Test your units, not just your accuracy."))
 story.append(P("Other variables you must control (not feed, but manage)", H2))
 story.append(bullets([
     "<b>Window length & overlap</b> \u2014 shorter windows react faster but see "

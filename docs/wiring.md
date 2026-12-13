@@ -38,11 +38,23 @@ High-side measurement through the on-board 15 mΩ shunt. I2C address 0x40.
 | Encoder GND | GND |
 | Encoder OUT (channel A) | GPIO10 (interrupt, FALLING) |
 
-The magnetic encoder emits a pulse train as the shaft turns; RPM is computed in
-firmware by counting pulses over a fixed window and dividing by pulses-per-rev.
-**Confirm the pulses-per-rev constant (`HOLES_PER_REV` in `main.cpp`) against the
-motor datasheet** — it must match the encoder you actually have or RPM will be
-off by that ratio.
+The magnetic encoder sits on the **motor** shaft (before the gearbox) and emits
+11 pulses per motor revolution on channel A. The firmware counts rising edges and
+computes output-shaft RPM as `pulses * 60000 / (ENCODER_CPR * dt_window)`, so
+`ENCODER_CPR` must count **output-shaft** revolutions:
+
+| Quantity | Value | Note |
+|---|---|---|
+| Encoder PPR (motor shaft) | 11 | channel A only, no ×4 quadrature |
+| Gearbox ratio | ~282:1 | 12 V / 27 rpm variant of the JGA25-370 |
+| **CPR (output shaft)** | **3102** | = 11 × 282 |
+
+> ⚠️ Earlier revisions used `330` (= 11 × 30, where **30 was the motor's rated
+> rpm, not the gear ratio**) and therefore reported speed **9.4x too high**
+> (~300 rpm instead of ~30). See
+> [`phase15_rpm_units_fix.md`](phase15_rpm_units_fix.md). If you swap the motor for a
+> different reduction, re-derive this constant — RPM will be wrong by exactly that
+> ratio.
 
 ## 4. L298N motor driver
 
